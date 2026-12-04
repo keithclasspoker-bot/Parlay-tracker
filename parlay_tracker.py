@@ -31,7 +31,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'POST' && url.pathname === '/api/connect') {
-     try {
+    try {
       const body = await readJson(req);
       const candidate = String(body.apiKey || '').trim();
       if (!candidate) return json(res, 400, { error: 'Enter an API key.' });
@@ -68,7 +68,8 @@ const server = http.createServer(async (req, res) => {
         quota: {
           remaining: upstream.headers.get('x-requests-remaining'),
           used: upstream.headers.get('x-requests-used'),
-           }
+          cost: upstream.headers.get('x-requests-last')
+        }
       });
     } catch (error) {
       return json(res, 502, { error: error.message || 'Could not retrieve scores.' });
@@ -98,7 +99,7 @@ function readJson(req) {
     let raw = '';
     req.on('data', chunk => {
       raw += chunk;
-  if (raw.length > 8192) reject(new Error('Request too large.'));
+      if (raw.length > 8192) reject(new Error('Request too large.'));
     });
     req.on('end', () => {
       try { resolve(JSON.parse(raw || '{}')); } catch { reject(new Error('Invalid JSON.')); }
@@ -115,5 +116,5 @@ async function providerError(response) {
 
 server.listen(PORT, HOST, () => {
   console.log(`SWEAT is running at http://${HOST}:${PORT}`);
- console.log('This server is available only on this computer. Keep this window open while using SWEAT.');
+  console.log('This server is available only on this computer. Keep this window open while using SWEAT.');
 });
