@@ -78,6 +78,90 @@ try:
 val = int(v)
 except:
 val = 0
+if k == "YDS" and "
+
+
+On Thu, Dec 3, 2026 at 6:54 PM Keith Wagner <keithclasspoker@gmail.com> wrote:
+import streamlit as st
+import requests
+import time
+import pandas as pd
+from datetime import datetime
+
+st.set_page_config(page_title="Live Parlay Tracker", page_icon="🏈", layout="wide")
+
+st.title("🏈 Live NFL Parlay Tracker")
+st.caption("Real-time SGP monitoring")
+
+PARLAY = [
+{
+"player": "Patrick Mahomes",
+"stat": "passing_yards",
+"threshold": 250,
+"direction": "over",
+"label": "Mahomes 250+ Pass Yards"
+},
+{
+"player": "Josh Downs",
+"stat": "receiving_yards",
+"threshold": 50,
+"direction": "over",
+"label": "Josh Downs 50+ Rec Yards"
+},
+{
+"player": "Travis Kelce",
+"stat": "receptions",
+"threshold": 3.5,
+"direction": "over",
+"label": "Kelce Over 3.5 Receptions"
+},
+{
+"team": "Kansas City Chiefs",
+"stat": "spread",
+"threshold": 4,
+"direction": "cover",
+"label": "Chiefs +4"
+}
+]
+
+def get_scoreboard():
+url = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard"
+r = requests.get(url, timeout=10)
+return r.json()
+
+def get_game_summary(event_id):
+url = f"https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event={event_id}"
+r = requests.get(url, timeout=10)
+return r.json()
+
+def find_live_game(team_name="Chiefs"):
+data = get_scoreboard()
+for event in data.get("events", []):
+if team_name.lower() in event["name"].lower():
+status = event["status"]["type"]["name"]
+if status in ["STATUS_IN_PROGRESS", "STATUS_HALFTIME"]:
+return event
+return None
+
+def extract_player_stats(summary):
+stats = {}
+boxscore = summary.get("boxscore", {})
+players = boxscore.get("players", [])
+
+for team in players:
+for category in team.get("statistics", []):
+cat_name = category.get("name", "").lower()
+keys = category.get("keys", [])
+for athlete in category.get("athletes", []):
+name = athlete["athlete"]["displayName"]
+if name not in stats:
+stats[name] = {}
+values = athlete.get("stats", [])
+for k, v in zip(keys, values):
+try:
+val = int(v)
+except:
+val = 0
 if k == "YDS" and "pass" in cat_name:
 stats[name]["passing_yards"] = val
 elif k == "YDS" and "receiv" in cat_name:
